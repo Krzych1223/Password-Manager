@@ -1,13 +1,13 @@
 using System.Windows;
 
-namespace Password_Manager.GUI;
+namespace Password_Manager.gui;
 
 public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        VaultSelectorWindow window = new VaultSelectorWindow();
+        VaultSelector window = new VaultSelector();
         window.Show();
     }
 }
