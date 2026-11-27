@@ -66,5 +66,14 @@
             window.ShowDialog();
         }
 
+        public void OpenMainWindow() {//opens the main window
+            MainWindow newWindow = new MainWindow();
+
+            Application.Current.MainWindow = newWindow; 
+
+            newWindow.Show();
+            this.Close(); 
+        }
+
     }
 
