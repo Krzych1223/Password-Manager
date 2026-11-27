@@ -52,5 +52,19 @@
             remove => OpenBtn.Click -= value;
         }
 
+         public void ShowError(string mess){ //public method for controler
+            PasswordInput.Clear();
+
+            ErrorWindow window = new ErrorWindow(mess);
+            window.Owner = this;
+            window.ShowDialog();
+        }
+
+        public void TamperingAlert(){ //public method for controler
+            TamperedWindow window = new TamperedWindow();
+            window.Owner = this;
+            window.ShowDialog();
+        }
+
     }
 
