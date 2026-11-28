@@ -22,6 +22,11 @@ public partial class MainWindow : Window
 
     private ObservableCollection<EntryRow> _entries = []; //list for records. Its an observableCollection because it will have an observer on it
 
+    public event Action<EntryRow>? EntryAdded; //controler should subscribe to this and await new entries or just save all entries on vault exit. It is assumed contr
+
+    private void AddEntry(string label, string login, string password) => //might be dead code i dont remember
+        _entries.Add(new EntryRow(label, login, password));
+
     public MainWindow()
     {
         InitializeComponent();
@@ -35,11 +40,28 @@ public partial class MainWindow : Window
         foreach (EntryRow entry in entries)
             _entries.Add(entry);
     }
-
-    //this public method is for adding record to existing entry list
-    public void AddEntry(string label, string login, string password) =>
-        _entries.Add(new EntryRow(label, login, password));
+    
 
     //delete current entries
     public void ClearEntries() => _entries.Clear();
+
+    private void OnAddEntry(object sender, RoutedEventArgs e)
+    {
+        string label = LabelInput.Text.Trim();
+        string login = LoginInput.Text.Trim();
+        string password = PasswordInput.Password;
+
+        if (string.IsNullOrEmpty(label) && string.IsNullOrEmpty(login) && string.IsNullOrEmpty(password))
+            return;
+
+        EntryRow entry = new EntryRow(label, login, password);
+        _entries.Add(entry); //adds new input to view
+        EntryAdded?.Invoke(entry); //notfies subscribers that a new entry was added
+
+        //clears inputs
+        LabelInput.Clear();
+        LoginInput.Clear();
+        PasswordInput.Clear();
+        LabelInput.Focus();
+    }
 }
