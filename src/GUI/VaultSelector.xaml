@@ -31,8 +31,9 @@
         <TextBlock Text="Password"/>
         <PasswordBox x:Name="PasswordInput" Margin="0,4,0,12"/>
 
-        <TextBlock x:Name="ErrorText" Foreground="Crimson" TextWrapping="Wrap" Margin="0,0,0,12"/>
-
-        <Button x:Name="OpenBtn" Content="Open" IsDefault="True" Padding="16,6" HorizontalAlignment="Right"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="MakeVaultBtn" Content="Make Vault" Padding="16,6" Margin="0,0,8,0"/>
+            <Button x:Name="OpenBtn" Content="Open" IsDefault="True" Padding="16,6"/>
+        </StackPanel>
     </StackPanel>
 </Window>

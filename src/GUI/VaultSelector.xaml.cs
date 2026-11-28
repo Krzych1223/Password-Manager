@@ -52,6 +52,12 @@ public partial class VaultSelector : Window
         remove => OpenBtn.Click -= value;
     }
 
+    public event RoutedEventHandler? MakeVaultClicked //Controler and model will handle creation of new vault 
+    {
+        add => MakeVaultBtn.Click += value;
+        remove => MakeVaultBtn.Click -= value;
+    }
+
         public void ShowError(string mess){ //public method for controler
         PasswordInput.Clear();
 
