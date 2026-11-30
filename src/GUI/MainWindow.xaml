@@ -42,7 +42,14 @@
                 <TextBox x:Name="LoginInput" Margin="0,4,0,10"/>
 
                 <TextBlock Text="Password"/>
-                <PasswordBox x:Name="PasswordInput" Margin="0,4,0,14"/>
+                <Grid Margin="0,4,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <PasswordBox x:Name="PasswordInput"/>
+                    <Button x:Name="GeneratePasswordBtn" Grid.Column="1" Content="Generate" Padding="8,2" Margin="6,0,0,0" Click="OnGeneratePassword"/>
+                </Grid>
 
                 <Button x:Name="AddEntryBtn" Content="Add Entry" IsDefault="True" Padding="14,6" HorizontalAlignment="Right" Click="OnAddEntry"/>
             </StackPanel>

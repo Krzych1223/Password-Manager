@@ -46,7 +46,7 @@ public partial class VaultSelector : Window
         e.Handled = true;
     }
 
-    public event RoutedEventHandler? OpenClicked //this is exposed to the controller
+    public event RoutedEventHandler? OpenClicked //open vault button. Its exposed to the controller
     {
         add => OpenBtn.Click += value;
         remove => OpenBtn.Click -= value;

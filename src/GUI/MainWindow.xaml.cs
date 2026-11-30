@@ -23,9 +23,8 @@ public partial class MainWindow : Window
     private ObservableCollection<EntryRow> _entries = []; //list for records. Its an observableCollection because it will have an observer on it
 
     public event Action<EntryRow>? EntryAdded; //controler should subscribe to this and await new entries or just save all entries on vault exit. It is assumed contr
+    public event Action? GeneratePassword; //notfities server password is needed
 
-    private void AddEntry(string label, string login, string password) => //might be dead code i dont remember
-        _entries.Add(new EntryRow(label, login, password));
 
     public MainWindow()
     {
@@ -33,7 +32,7 @@ public partial class MainWindow : Window
         EntriesList.ItemsSource = _entries; //adds Observable collection to EntryList which is a list in xaml
     }
 
-    //this method overwrites the entry list
+    //this method overwrites the entry list or inits it
     public void SetEntries(List<EntryRow> entries) //I could do Ienumerable 
     {
         _entries.Clear();
@@ -44,6 +43,11 @@ public partial class MainWindow : Window
 
     //delete current entries
     public void ClearEntries() => _entries.Clear();
+
+    public void AddPassword(String password) //controler should use this method to set the password after it was notified that one was needed.
+    {
+        PasswordInput.Password = password;
+    }
 
     private void OnAddEntry(object sender, RoutedEventArgs e)
     {
@@ -63,5 +67,10 @@ public partial class MainWindow : Window
         LoginInput.Clear();
         PasswordInput.Clear();
         LabelInput.Focus();
+    }
+
+    private void OnGeneratePassword(object sender, RoutedEventArgs e)
+    {
+        GeneratePassword?.Invoke();
     }
 }
