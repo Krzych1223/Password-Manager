@@ -1,0 +1,4 @@
+- [x] locking the file after x tries for y minutes (default is 5 attempts for 12 * 60 minutes (12 hours))
+- [ ] securely copying passwords (delete from clipboard after 15 seconds)
+- [ ] using files as keys th the vault
+- [ ] compression of unused 00 bytes in db1 buffer

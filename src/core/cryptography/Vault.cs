@@ -38,7 +38,7 @@ public class Vault
     }
 
     public static Vault Create(string name, byte[] password, string cipher = "AES", bool isCompressed = false,
-        bool isLocked = false)
+        bool isLocked = true, int lockLimit = 5, int lockTimeMinutes = 12 * 60)
     {
         //Initializes both databases, creates required tables and relations
         InitDatabases(out SQLiteDriver db1, out SQLiteDriver db2);
@@ -97,18 +97,24 @@ public class Vault
                 flag |= engine.CipherSignHex();
             }
             header[p++] = flag;
-            header[p++] = 0xFF;
-            header[p++] = 0xFF;
-            header[p++] = 0xFF;
-            byte[] timestamp = Utils.LongToByteArray(DateTime.UtcNow.Ticks);
             if (isLocked)
             {
-                for (int i = 0; i < timestamp.Length; i++)
-                {
-                    header[i + p] = timestamp[i];
-                }
+                //anything higher than 24 hours will be set at 24 hours
+                lockTimeMinutes = Math.Min(lockTimeMinutes, 24 * 60);
+                header[p++] = (byte)(lockLimit);
+                byte[] lockDurationBytes = Utils.IntToByteArray(lockTimeMinutes);
+                header[p++] = lockDurationBytes[2];
+                header[p++] = lockDurationBytes[3];
             }
-            p += timestamp.Length;
+            else
+            {
+                header[p++] = 0xFF;
+                header[p++] = 0xFF;
+                header[p++] = 0xFF;
+            }
+            
+            //timestamp placeholder
+            p += 8;
 
             header[p++] = 0x00;
             header[p] = 0x00;
@@ -202,22 +208,26 @@ public class Vault
             ptr += 16;
         }
 
+        bool resetAttempts = false;
         //checking whether file is locked
-        bool isLocked = (header[18] & 0X0F) == 2;
+        bool isLocked = ((header[18] & 0X04) >> 2) == 1;
         if (isLocked)
         {
-            long timestamp = DateTime.Now.Ticks;
-            long timestampFile = Utils.ByteArrayToLong(header.Skip(21).Take(8).ToArray());
-            if (timestamp < timestampFile)
+            DateTime timestamp = DateTime.Now;
+            long timestampFileLong = Utils.ByteArrayToLong(header.Skip(22).Take(8).ToArray());
+            DateTime timestampFile =  new DateTime(timestampFileLong);
+            if (DateTime.Compare(timestamp, timestampFile) < 0)
             {
-                throw new Exception("File is locked");
+                throw new Exception("File is locked Until: " + timestampFile);
             }
 
-            header[18] ^= 0x02;     //if lock time has passed, remove flag and clear timestamp
+            //if lock time has passed, clear timestamp and reset attempts
+            header[18] ^= 0x04;
             for (int i = 0; i < 8; i++)
             {
                 header[i + 22] = 0x00;
             }
+            resetAttempts = true;
         }
 
         //validating checksums
@@ -232,9 +242,14 @@ public class Vault
 
         //initialization of db1
         //created before db2 decryption to record password attempts
-        //todo: attempts log
         SQLiteDriver db1 = new SQLiteDriver(db1Buffer);
         Logger logger = new Logger(db1);
+        logger.SetLimit(header[19]);
+        if (resetAttempts)
+        {
+            logger.ResetAttempts();
+            UpdateLogsInFile(filename, db1, part4, header);
+        }
 
         //validating password
         bool arePasswordsEqual = HashEngine.SCryptValidate(passwordHash, password, saltS2);
@@ -244,7 +259,11 @@ public class Vault
         if (!arePasswordsEqual)
         {
             
-            throw new Exception("Invalid password!");
+            if (logger.CheckLimit()) throw new Exception("Invalid password!");
+            //attempts limit exceeded
+            header = LockFile(header);
+            UpdateLogsInFile(filename, db1, part4, header);
+            throw new Exception("Invalid password! Due to too much attempts file is now locked");
         }
 
 
@@ -268,7 +287,27 @@ public class Vault
         return v;
     }
 
-    private static void UpdateLogsInFile(string filename, SQLiteDriver driver, int databasesDividerIndex)
+    private static byte[] LockFile(byte[] header)
+    {
+        int p = 18;
+        byte flags = header[p++];
+        p++;
+        //adds "locked down" flag
+        flags |= 4;
+        byte[] time = header.Skip(p).Take(2).ToArray();
+        int lockedMinutes = Utils.ByteArrayToInt(time);
+        long lockedUntil = DateTime.Now.AddMinutes(lockedMinutes).Ticks;
+        byte[] lockedUntilBytes = Utils.LongToByteArray(lockedUntil);
+        header[18] = flags;
+        for (int i = 0; i < 8; i++)
+        {
+            header[i + 22] = lockedUntilBytes[i];
+        }
+        
+        return header;
+    }
+
+    private static void UpdateLogsInFile(string filename, SQLiteDriver driver, int databasesDividerIndex, byte[]? h = null)
     {
         byte[] buffer = FileIO.ReadFile(filename);
         
@@ -288,6 +327,15 @@ public class Vault
             serializedDriver[i + len] = db1Checksum[i - 16];
         }
 
+        if (h != null)
+        {
+            for (int i = 0; i < 32; i++)
+            {
+                buffer[i] = h[i];
+            }
+            
+            buffer = UpdateHeaderInBuffer(buffer);
+        }
 
         byte[] db1LengthFromHeader = buffer.Skip(6).Take(4).ToArray();
         if (!Arrays.AreEqual(db1LengthFromHeader, length))
@@ -298,16 +346,23 @@ public class Vault
                 buffer[i + 6] = length[i];
             }
 
-            byte[] header = buffer.Take(32).ToArray();
-            byte[] checksum = SHA256.HashData(header);
-            for (int i = 0; i < 32; i++)
-            {
-                buffer[i + 32] = checksum[i];
-            }
+            buffer = UpdateHeaderInBuffer(buffer);
         }
         //if lengths are equal, just update db1 content
         buffer = buffer.Take(80).Concat(serializedDriver).Concat(buffer.Skip(databasesDividerIndex)).ToArray();
         FileIO.WriteFile(filename, buffer);
+    }
+
+    private static byte[] UpdateHeaderInBuffer(byte[] buffer)
+    {
+        byte[] header = buffer.Take(32).ToArray();
+        byte[] checksum = SHA256.HashData(header);
+        for (int i = 0; i < 32; i++)
+        {
+            buffer[i + 32] = checksum[i];
+        }
+
+        return buffer;
     }
 
     private static byte[] SaveDataToBuffer(byte[] header, byte[] headerChecksum, byte[] db1Buffer, byte[] db1Checksum,

@@ -6,7 +6,9 @@ namespace Password_Manager.core.sqlite;
 public class Logger
 {
     private readonly SQLiteDriver _db1;
-    private SQLiteDriver _db2;
+    private SQLiteDriver? _db2;
+
+    private int _limit;
 
     public Logger(SQLiteDriver db1)
     {
@@ -16,6 +18,11 @@ public class Logger
     public void SetDb2(SQLiteDriver db2)
     {
         _db2 = db2;
+    }
+
+    public void SetLimit(int limit)
+    {
+        _limit = limit;
     }
 
     public void LogAttempt(bool success)
@@ -31,6 +38,25 @@ public class Logger
         _db1.Open();
         _db1.ExecuteQuery(command);
         string update = @"UPDATE attempts_remaining SET Value=" + (success ? "0" : "Value+1");
+
+        SqliteCommand updateLockCounter = new SqliteCommand(update);
+        _db1.ExecuteQuery(updateLockCounter);
+    }
+
+    public bool CheckLimit()
+    {
+        string query = @"SELECT * FROM attempts_remaining";
+        _db1.Open();
+        _db1.ExecuteQueryWithResult(new SqliteCommand(query), out SqliteDataReader reader);
+        reader.Read();
+        long limitFromDb = (long)reader[0];
+        
+        return limitFromDb <= _limit;
+    }
+
+    public void ResetAttempts()
+    {
+        const string  update = @"UPDATE attempts_remaining SET Value=0";
 
         SqliteCommand updateLockCounter = new SqliteCommand(update);
         _db1.ExecuteQuery(updateLockCounter);

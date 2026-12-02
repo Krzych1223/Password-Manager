@@ -40,6 +40,16 @@ public static class Utils
         return l;
     }
 
+    public static int ByteArrayToInt(byte[] bytes)
+    {
+        int i = 0;
+        foreach (byte b in bytes)
+        {
+            i = (i << 8) | b;
+        }
+        return i;
+    }
+
     public static string ByteArrayToString(byte[] bytes)
     {
         return Encoding.UTF8.GetString(bytes);
