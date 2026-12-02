@@ -1,0 +1,39 @@
+<Window x:Class="Password_Manager.gui.VaultSelector"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Vault Selector"
+        MinWidth="380"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="24" VerticalAlignment="Center">
+        <TextBlock Text="Vault Selector" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
+
+        <TextBlock Text="Vault"/>
+        <Grid Margin="0,4,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="VaultInput" AllowDrop="True" PreviewDragOver="OnFileDragOver" PreviewDrop="OnFileDrop"/>
+            <Button x:Name="BrowseVaultBtn" Grid.Column="1" Content="Browse..." Padding="8,2" Margin="6,0,0,0" Click="OnBrowseVault"/>
+        </Grid>
+
+        <TextBlock Text="Key-file"/>
+        <Grid Margin="0,4,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="KeyFileInput" AllowDrop="True" PreviewDragOver="OnFileDragOver" PreviewDrop="OnFileDrop"/>
+            <Button x:Name="BrowseKeyFileBtn" Grid.Column="1" Content="Browse..." Padding="8,2" Margin="6,0,0,0" Click="OnBrowseKeyFile"/>
+        </Grid>
+
+        <TextBlock Text="Password"/>
+        <PasswordBox x:Name="PasswordInput" Margin="0,4,0,12"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="MakeVaultBtn" Content="Make Vault" Padding="16,6" Margin="0,0,8,0"/>
+            <Button x:Name="OpenBtn" Content="Open" IsDefault="True" Padding="16,6"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
