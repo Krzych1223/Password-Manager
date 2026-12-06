@@ -1,6 +1,8 @@
 <Application x:Class="Password_Manager.gui.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown"
+             Exit="App_Exit">
     <Application.Resources>
         <!-- KeePassXC-inspired Color Palette -->
         <Color x:Key="WindowBgColor">#1B1F26</Color>

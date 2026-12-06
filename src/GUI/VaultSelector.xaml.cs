@@ -50,12 +50,24 @@ public partial class VaultSelector : Window
     {
         add => OpenBtn.Click += value; 
         remove => OpenBtn.Click -= value;
-    } //replace this with Icommand
+    } 
 
-    public event RoutedEventHandler? MakeVaultClicked //Controler and model will handle creation of new vault 
+    /*public event RoutedEventHandler? MakeVaultClicked //Controler and model will handle creation of new vault 
     {
         add => MakeVaultBtn.Click += value;
         remove => MakeVaultBtn.Click -= value;
+    }*/
+
+    private void OnMakeVault(object sender, RoutedEventArgs e)
+    {
+        MakeVault dialog = new MakeVault();
+        dialog.Owner = this;
+        if (dialog.ShowDialog() == true)
+        {
+            VaultInput.Text = dialog.VaultPath;
+            KeyFileInput.Text = dialog.KeyFilePath;
+            PasswordInput.Password = dialog.Password;
+        }
     }
 
     public void ShowError(string mess){ //public method for controler

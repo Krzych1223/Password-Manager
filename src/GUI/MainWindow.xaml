@@ -7,13 +7,20 @@
         MinWidth="760"
         MinHeight="440"
         WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <ContextMenu x:Key="EntryContextMenu">
+            <MenuItem Header="Copy Password" Click="OnCopyPassword"/>
+            <MenuItem Header="Copy Login" Click="OnCopyLogin"/>
+            <MenuItem Header="Copy Label" Click="OnCopyLabel"/>
+        </ContextMenu>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- KeePassXC-style Top Toolbar -->
+        
         <Border Grid.Row="0"
                 Background="{StaticResource SurfaceBgBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
@@ -26,7 +33,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Brand + Vault Status -->
+                
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="30" Height="30" CornerRadius="7"
                             Background="{StaticResource KeePassBadgeBrush}"
@@ -65,7 +72,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Right Toolbar Controls -->
+                
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Background="{StaticResource ElevatedBgBrush}"
                             BorderBrush="{StaticResource BorderSubtleBrush}"
@@ -75,7 +82,8 @@
                             Margin="0,0,8,0"
                             VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Items.Count, ElementName=EntriesList}"
+                            <TextBlock x:Name="EntriesCountText"
+                                       Text="0"
                                        FontWeight="SemiBold"
                                        FontSize="12"
                                        Foreground="{StaticResource TextPrimaryBrush}"
@@ -86,61 +94,30 @@
                         </StackPanel>
                     </Border>
 
-                    <ToggleButton x:Name="ShowPasswordsToggle"
-                                  IsChecked="True"
-                                  Style="{StaticResource ToolbarToggleStyle}"
-                                  ToolTip="Toggle password visibility in the list and details pane">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Width="14" Height="14"
-                                  Stretch="Uniform"
-                                  VerticalAlignment="Center"
-                                  Margin="0,0,6,0">
-                                <Path.Style>
-                                    <Style TargetType="Path">
-                                        <Setter Property="Data" Value="{StaticResource IconEyeOff}"/>
-                                        <Setter Property="Fill" Value="{StaticResource TextSecondaryBrush}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsChecked, ElementName=ShowPasswordsToggle}" Value="True">
-                                                <Setter Property="Data" Value="{StaticResource IconEye}"/>
-                                                <Setter Property="Fill" Value="{StaticResource AccentHoverBrush}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Path.Style>
-                            </Path>
-                            <TextBlock VerticalAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="Passwords Hidden"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsChecked, ElementName=ShowPasswordsToggle}" Value="True">
-                                                <Setter Property="Text" Value="Passwords Visible"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </StackPanel>
-                    </ToggleButton>
+                    <Button x:Name="SaveButton"
+                            Margin="0,0,0,0"
+                            Content="Save Changes"
+                            Padding="10,6"
+                            VerticalAlignment="Center"
+                            Click="OnSave"/>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Main Workspace -->
+        
         <Grid Grid.Row="1" Margin="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="290"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Left Column: Entries Table + Bottom Details Inspector -->
+            
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Entries Table Card -->
                 <Border Grid.Row="0"
                         Background="{StaticResource SurfaceBgBrush}"
                         BorderBrush="{StaticResource BorderBrush}"
@@ -150,10 +127,27 @@
                     <ListView x:Name="EntriesList"
                               BorderThickness="0"
                               Background="Transparent"
-                              Tag="{Binding IsChecked, ElementName=ShowPasswordsToggle}">
+                              SelectionChanged="OnEntrySelected">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                                <Setter Property="ContextMenu" Value="{StaticResource EntryContextMenu}"/>
+                            </Style>
+                        </ListView.ItemContainerStyle>
                         <ListView.View>
                             <GridView>
-                                <GridViewColumn Header="Label" Width="200">
+                                <GridViewColumn Header="Category" Width="150">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Catalog}"
+                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="4,0"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <GridViewColumn Header="Label" Width="240">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" Margin="4,3">
@@ -180,7 +174,7 @@
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
 
-                                <GridViewColumn Header="Login" Width="210">
+                                <GridViewColumn Header="Login" Width="240">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Login}"
@@ -191,37 +185,11 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-
-                                <GridViewColumn Header="Password" Width="200">
-                                    <GridViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock FontFamily="Consolas, Cascadia Mono, Courier New"
-                                                       FontSize="12.5"
-                                                       VerticalAlignment="Center"
-                                                       Margin="4,0"
-                                                       TextTrimming="CharacterEllipsis">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Text" Value="{Binding Password}"/>
-                                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListView}}" Value="False">
-                                                                <Setter Property="Text" Value="&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;"/>
-                                                                <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </GridViewColumn.CellTemplate>
-                                </GridViewColumn>
                             </GridView>
                         </ListView.View>
                     </ListView>
                 </Border>
 
-                <!-- KeePassXC-style Selected Entry Details Pane -->
                 <Border Grid.Row="1"
                         Background="{StaticResource SurfaceBgBrush}"
                         BorderBrush="{StaticResource BorderBrush}"
@@ -230,43 +198,34 @@
                         Padding="14,12"
                         Margin="0,12,0,0">
                     <Grid>
-                        <!-- Empty Selection Prompt -->
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedItem, ElementName=EntriesList}" Value="{x:Null}">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
+                        <StackPanel x:Name="PlaceholderPanel"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Visibility="Visible">
                             <Path Data="{StaticResource IconShieldKey}"
                                   Fill="{StaticResource TextMutedBrush}"
                                   Width="15" Height="15"
                                   Stretch="Uniform"
                                   VerticalAlignment="Center"
                                   Margin="0,0,8,0"/>
-                            <TextBlock Text="Select an entry in the list above to inspect its label, login, and password."
+                            <TextBlock Text="Select an entry in the list above to inspect its full details."
                                        Foreground="{StaticResource TextMutedBrush}"
                                        FontSize="12.5"
                                        VerticalAlignment="Center"/>
                         </StackPanel>
 
-                        <!-- Populated Entry Details -->
-                        <Grid DataContext="{Binding SelectedItem, ElementName=EntriesList}">
-                            <Grid.Style>
-                                <Style TargetType="Grid">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedItem, ElementName=EntriesList}" Value="{x:Null}">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
+                        <Grid x:Name="DetailsGrid"
+                              Visibility="Collapsed"
+                              ContextMenu="{StaticResource EntryContextMenu}">
+                            <Grid.Resources>
+                                <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                    <Setter Property="ContextMenu" Value="{StaticResource EntryContextMenu}"/>
                                 </Style>
-                            </Grid.Style>
+                            </Grid.Resources>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="10"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
@@ -274,49 +233,52 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="12"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="12"/>
-                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Selected Label" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,5"/>
-                            <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding Label, Mode=OneWay}" IsReadOnly="True"/>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Category" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="SelectedCategoryBox" Grid.Row="1" Grid.Column="0" IsReadOnly="True"/>
 
-                            <TextBlock Grid.Row="0" Grid.Column="2" Text="Selected Login" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,5"/>
-                            <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding Login, Mode=OneWay}" IsReadOnly="True"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="Label" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="SelectedLabelBox" Grid.Row="1" Grid.Column="2" IsReadOnly="True"/>
 
-                            <TextBlock Grid.Row="0" Grid.Column="4" Text="Selected Password" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,5"/>
-                            <TextBox Grid.Row="1" Grid.Column="4"
-                                     IsReadOnly="True"
-                                     FontFamily="Consolas, Cascadia Mono, Courier New">
-                                <TextBox.Style>
-                                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                                        <Setter Property="Text" Value="{Binding Password, Mode=OneWay}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsChecked, ElementName=ShowPasswordsToggle}" Value="False">
-                                                <Setter Property="Text" Value="&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;"/>
-                                                <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBox.Style>
-                            </TextBox>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Login" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="SelectedLoginBox" Grid.Row="4" Grid.Column="0" IsReadOnly="True"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="Password" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4"/>
+                            <Grid Grid.Row="4" Grid.Column="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="SelectedPasswordBox"
+                                         Grid.Column="0"
+                                         IsReadOnly="True"
+                                         FontFamily="Consolas, Cascadia Mono, Courier New"/>
+                                <ToggleButton x:Name="ShowPasswordsToggle"
+                                              Grid.Column="1"
+                                              Padding="10,6"
+                                              Margin="6,0,0,0"
+                                              IsChecked="True"
+                                              Content="Hide"
+                                              Style="{StaticResource ToolbarToggleStyle}"
+                                              ToolTip="Show or hide password"
+                                              Click="OnShowPasswordsChanged"/>
+                            </Grid>
                         </Grid>
                     </Grid>
                 </Border>
             </Grid>
 
-            <!-- Right Column: New Entry Card -->
             <Border Grid.Column="1"
                     Background="{StaticResource SurfaceBgBrush}"
                     BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8"
                     Margin="16,0,0,0"
-                    Padding="18">
+                    Padding="14">
                 <DockPanel LastChildFill="False">
-                    <!-- Panel Header -->
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
                             <Border Width="24" Height="24" CornerRadius="6"
                                     Background="{StaticResource AccentBadgeBgBrush}"
                                     BorderBrush="#365D2D"
@@ -344,18 +306,30 @@
                     <Separator DockPanel.Dock="Top"
                                Background="{StaticResource BorderSubtleBrush}"
                                Height="1"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,10"/>
 
-                    <!-- Form Fields -->
                     <StackPanel DockPanel.Dock="Top">
-                        <TextBlock Text="Label" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,5"/>
-                        <TextBox x:Name="LabelInput" Tag="e.g. GitHub, Gmail" Margin="0,0,0,13"/>
+                        <TextBlock Text="Label" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,3"/>
+                        <TextBox x:Name="LabelInput" Tag="e.g. GitHub, Gmail" Margin="0,0,0,9"/>
 
-                        <TextBlock Text="Login" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,5"/>
-                        <TextBox x:Name="LoginInput" Tag="Username or email" Margin="0,0,0,13"/>
+                        <TextBlock Text="Login" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,3"/>
+                        <TextBox x:Name="LoginInput" Tag="Username or email" Margin="0,0,0,9"/>
 
-                        <TextBlock Text="Password" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,5"/>
-                        <Grid Margin="0,0,0,18">
+                        <TextBlock Text="Catalog" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,3"/>
+                        <Grid Margin="0,0,0,9">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="CatalogInput"/>
+                            <ComboBox Grid.Column="1"
+                                      x:Name="CategorySelector"
+                                      Margin="6,0,0,0"
+                                      SelectionChanged="CategorySelector_OnSelectionChanged"/>
+                        </Grid>
+
+                        <TextBlock Text="Password" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,3"/>
+                        <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -363,8 +337,8 @@
                             <PasswordBox x:Name="PasswordInput"/>
                             <Button x:Name="GeneratePasswordBtn"
                                     Grid.Column="1"
-                                    Margin="8,0,0,0"
-                                    Padding="10,7"
+                                    Margin="6,0,0,0"
+                                    Padding="8,6"
                                     ToolTip="Generate strong password"
                                     Click="OnGeneratePassword">
                                 <StackPanel Orientation="Horizontal">
@@ -383,7 +357,7 @@
                                 IsDefault="True"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 HorizontalAlignment="Stretch"
-                                Padding="14,9"
+                                Padding="10,7"
                                 Click="OnAddEntry">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconPlus}"
@@ -391,7 +365,7 @@
                                       Width="12" Height="12"
                                       Stretch="Uniform"
                                       VerticalAlignment="Center"
-                                      Margin="0,0,7,0"/>
+                                      Margin="0,0,6,0"/>
                                 <TextBlock Text="Add Entry" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>

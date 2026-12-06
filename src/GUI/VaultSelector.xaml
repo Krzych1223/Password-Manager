@@ -171,7 +171,8 @@
 
             <Button x:Name="MakeVaultBtn"
                     Grid.Column="0"
-                    Padding="14,8">
+                    Padding="14,8"
+                    Click="OnMakeVault">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconPlus}"
                           Fill="{StaticResource AccentHoverBrush}"

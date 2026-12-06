@@ -10,4 +10,11 @@ public partial class App : Application
         VaultSelector window = new VaultSelector();
         window.Show();
     }
+
+    //TODO: App_exist
+
+    private void App_Exit(object sender, ExitEventArgs e)
+    {
+        //TODO: handle the exit
+    }
 }
