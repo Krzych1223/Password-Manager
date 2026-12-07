@@ -7,13 +7,13 @@ public partial class MakeVault : Window
 {
     public MakeVault() => InitializeComponent();
 
+    //these strings are for controler
     public string VaultPath { get => VaultInput.Text.Trim(); }
     public string KeyFilePath { get => KeyFileInput.Text.Trim(); }
     public string Password { get => PasswordInput.Password; }
-
     public string EncryptionAlgorithm { get => EncryptionAlgorithmInput.Text; }
 
-    public event Action<string, string, string, string>? CreateVaultClicked; //this is forthe controller
+    public event Func<string, string, string, string, bool>? CreateVaultClicked; //invoked when user chooses all the options and presses create. Data can be either retrived from the arguments passed in the event or from public getters above. Return value indicates whether creation of vault of successful or not
 
     private void OnBrowseVault(object sender, RoutedEventArgs e)
     {
@@ -59,19 +59,28 @@ public partial class MakeVault : Window
         }
 
         //everything went right so CreateVaultClicked can be invoked.
-        CreateVaultClicked?.Invoke(
+        bool? result = CreateVaultClicked?.Invoke(
             VaultPath,
             KeyFilePath,
             Password,
             EncryptionAlgorithm
         );
 
-        //Make the main window
-        MainWindow newWindow = new MainWindow();
-        Application.Current.MainWindow = newWindow; 
+        if (result != null && result != false){
+            //Make the main window
+            MainWindow newWindow = new MainWindow(); //no data to start with
+            Application.Current.MainWindow = newWindow; 
 
-        newWindow.Show();
-        this.Close(); 
+            newWindow.Show();
+            this.Close(); 
+        }
+        else
+        {
+            ErrorWindow.Show(this, "Failed to make the vault"); //TODO: add a way for controller to add a reason, maybe
+        }
+
+        
+        
     }
 
     private void OnCancel(object sender, RoutedEventArgs e)

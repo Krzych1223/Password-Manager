@@ -13,6 +13,26 @@ public partial class VaultSelector : Window
     public string KeyFilePath { get => KeyFileInput.Text; set => KeyFileInput.Text = value; }
     public string Password => PasswordInput.Password;
 
+    public event RoutedEventHandler? OpenClicked //invoked when user tries to open a vault. Controler should either launch an error window with a proper message or OpenMainWindow
+    {
+        add => OpenBtn.Click += value; 
+        remove => OpenBtn.Click -= value;
+    } 
+
+    public void ShowError(string mess){ //public method for controler
+        PasswordInput.Clear();
+        ErrorWindow.Show(this, mess); //wrapper
+    }
+
+    public void OpenMainWindow(List<EntryRow> entries) { 
+        MainWindow newWindow = new MainWindow(entries);
+
+        Application.Current.MainWindow = newWindow; 
+
+        newWindow.Show();
+        this.Close(); 
+    }
+
     private void OnBrowseVault(object sender, RoutedEventArgs e) =>
         BrowseFile(VaultInput, "Vault files (*.vlt)|*.vlt|All files (*.*)|*.*");
 
@@ -46,11 +66,7 @@ public partial class VaultSelector : Window
         e.Handled = true;
     }
 
-    public event RoutedEventHandler? OpenClicked //open vault button. Its exposed to the controller
-    {
-        add => OpenBtn.Click += value; 
-        remove => OpenBtn.Click -= value;
-    } 
+    
 
     /*public event RoutedEventHandler? MakeVaultClicked //Controler and model will handle creation of new vault 
     {
@@ -68,23 +84,6 @@ public partial class VaultSelector : Window
             KeyFileInput.Text = dialog.KeyFilePath;
             PasswordInput.Password = dialog.Password;
         }
-    }
-
-    public void ShowError(string mess){ //public method for controler
-        PasswordInput.Clear();
-
-        ErrorWindow window = new ErrorWindow(mess);
-        window.Owner = this;
-        window.ShowDialog();
-    }
-
-    public void OpenMainWindow() {//opens the main window
-        MainWindow newWindow = new MainWindow();
-
-        Application.Current.MainWindow = newWindow; 
-
-        newWindow.Show();
-        this.Close(); 
     }
 
 }
