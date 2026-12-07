@@ -40,7 +40,7 @@ public partial class VaultSelector : Window
     }
 
     private void OnFileDrop(object sender, DragEventArgs e)
-    {
+    {   //TODO disable multidrop?
         if (sender is TextBox box && e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0 && File.Exists(files[0]))
             box.Text = files[0];
         e.Handled = true;
@@ -48,17 +48,29 @@ public partial class VaultSelector : Window
 
     public event RoutedEventHandler? OpenClicked //open vault button. Its exposed to the controller
     {
-        add => OpenBtn.Click += value;
+        add => OpenBtn.Click += value; 
         remove => OpenBtn.Click -= value;
-    }
+    } 
 
-    public event RoutedEventHandler? MakeVaultClicked //Controler and model will handle creation of new vault 
+    /*public event RoutedEventHandler? MakeVaultClicked //Controler and model will handle creation of new vault 
     {
         add => MakeVaultBtn.Click += value;
         remove => MakeVaultBtn.Click -= value;
+    }*/
+
+    private void OnMakeVault(object sender, RoutedEventArgs e)
+    {
+        MakeVault dialog = new MakeVault();
+        dialog.Owner = this;
+        if (dialog.ShowDialog() == true)
+        {
+            VaultInput.Text = dialog.VaultPath;
+            KeyFileInput.Text = dialog.KeyFilePath;
+            PasswordInput.Password = dialog.Password;
+        }
     }
 
-        public void ShowError(string mess){ //public method for controler
+    public void ShowError(string mess){ //public method for controler
         PasswordInput.Clear();
 
         ErrorWindow window = new ErrorWindow(mess);
