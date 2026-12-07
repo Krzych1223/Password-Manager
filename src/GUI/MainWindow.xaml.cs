@@ -117,7 +117,7 @@ public partial class MainWindow : Window
 
         if (result != null || result != false)
         {
-            await ShowMessage("Successful save", 5);
+            await ShowMessage();
         }
         else
         {
