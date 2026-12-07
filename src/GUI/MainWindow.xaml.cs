@@ -73,7 +73,15 @@ public partial class MainWindow : Window
        CategorySelector.Items.Add(category);
     }
 
+    private void OnMasterPasswordChange(object sender, RoutedEventArgs e)
+    {
+        ChangeMasterPassword window = new ChangeMasterPassword();
+        window.Owner = this;
+        window.ShowDialog();
+    }
+
     private void UpdateEntriesCount() => EntriesCountText.Text = _entries.Count.ToString();
+
 
     //invoked when add entry is clicked
     private void OnAddEntry(object sender, RoutedEventArgs e)
