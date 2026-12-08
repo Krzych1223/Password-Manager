@@ -1,4 +1,5 @@
-﻿using Password_Manager.core;
+﻿using System.Diagnostics;
+using Password_Manager.core;
 using Password_Manager.core.cryptography;
 using Password_Manager.core.io;
 
@@ -12,12 +13,18 @@ public static class MainClass
         
         d.CdUp(3).Cd("test_vaults");
         Console.WriteLine(d.Wd());
-        byte[] password = "testtest1234141#"u8.ToArray();
-
-        // Vault v = Vault.Create("first_vault", password);
-        Vault v = Vault.Open("chacha.vlt", password, cipher: "ChaCha20");
-        SelectAll(v);
+        byte[] correctPassword =   "testtest1234141#"u8.ToArray();
+        byte[] incorrectPassword = "testtest1234142"u8.ToArray();
+        string filePath = "key.txt";
+        
+        
+        Vault v = Vault.Open("aes.vlt", filePath);
+        //Vault v = Vault.Create("chacha", correctPassword, cipher: "ChaCha20", isLocked: true, lockLimit: 5, lockTimeMinutes: 30);
+        //Vault v = Vault.Open("chacha.vlt", incorrectPassword);
+        //v.AddEntry(new Vault.Entry("label1", "admin", "adminadmin1234"u8.ToArray(), false, 1));
         //v.Export();
+        //v.ChangeMasterPassword(incorrectPassword);
+        //v.TruncateLogs();
     }
 
     private static void Select(Vault v, long id)
@@ -27,7 +34,7 @@ public static class MainClass
         {
             Console.WriteLine("No entry found");
         }
-        else
+        else 
         {
             Console.WriteLine("Found entry");
             Console.WriteLine(entry.GetLabel());

@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using Org.BouncyCastle.Utilities;
 using Password_Manager.core.cryptography.engines;
@@ -18,13 +19,14 @@ public class Vault
     private byte[] _hashedKey;
     private byte[] _hashedKeySalt;
     private Logger _logger;
+    private ClipboardUtility _clipboard;
 
     private static readonly byte[] Header = [0x76, 0x61, 0x75, 0x6C, 0x74, 0xFF];
 
     private const string Extension = ".vlt";
 
     private Vault(SQLiteDriver db1, SQLiteDriver db2, KDF kdf, ICipherEngine engine, string fileName, byte[] lockedKey,
-        byte[] hashedKey, byte[] hashedKeySalt,  Logger logger)
+        byte[] hashedKey, byte[] hashedKeySalt,  Logger logger, ClipboardUtility clipboard)
     {
         _db1 = db1;
         _db2 = db2;
@@ -35,11 +37,26 @@ public class Vault
         _hashedKey = hashedKey;
         _hashedKeySalt = hashedKeySalt;
         _logger = logger;
+        _clipboard = clipboard;
     }
 
-    public static Vault Create(string name, byte[] password, string cipher = "AES", bool isCompressed = false,
+    public static Vault Create(string name, object master, string cipher = "AES", bool isCompressed = false,
         bool isLocked = true, int lockLimit = 5, int lockTimeMinutes = 12 * 60)
     {
+
+        byte[] password;
+        switch (master)
+        {
+            case string str:
+                password = GetKeyFromFile(str);
+                break;
+            case byte[] bytes:
+                password = bytes;
+                break;
+            default:
+                throw new ManagerSecurityException("Invalid master type");
+        }
+
         //Initializes both databases, creates required tables and relations
         InitDatabases(out SQLiteDriver db1, out SQLiteDriver db2);
         //databases and their checksums arrays
@@ -138,13 +155,26 @@ public class Vault
         byte[] locked = EncryptKey(password, s1, headerChecksum, engine);
 
         FileIO.WriteFile(name + Extension, buffer);
-        Vault v = new Vault(db1, db2, argon2, engine, name + Extension, locked, passwordHash, saltS2, new Logger(db1));
+        Vault v = new Vault(db1, db2, argon2, engine, name + Extension, locked, passwordHash, saltS2, new Logger(db1), new ClipboardUtility());
         v._logger.SetDb2(db2);
         return v;
     }
 
-    public static Vault Open(string filename, byte[] password)
+    public static Vault Open(string filename, object master)
     {
+        byte[] password;
+        switch (master)
+        {
+            case string str:
+                password = GetKeyFromFile(str);
+                break;
+            case byte[] bytes:
+                password = bytes;
+                break;
+            default:
+                throw new ManagerSecurityException("Invalid master type");
+        }
+        
         byte[] padding = Enumerable.Repeat<byte>(0xff, 16).ToArray();
         byte[] buffer = FileIO.ReadFile(filename);
         int part1 = 0, //header & checksum
@@ -218,7 +248,7 @@ public class Vault
             DateTime timestampFile =  new DateTime(timestampFileLong);
             if (DateTime.Compare(timestamp, timestampFile) < 0)
             {
-                throw new Exception("File is locked Until: " + timestampFile);
+                throw new ManagerSecurityException("File is locked Until: " + timestampFile);
             }
 
             //if lock time has passed, clear timestamp and reset attempts
@@ -237,7 +267,7 @@ public class Vault
         if (!Enumerable.SequenceEqual(db1Checksum, db1ChecksumTest) ||
             !Enumerable.SequenceEqual(db2Checksum, db2ChecksumTest))
         {
-            throw new Exception("File was tampered with or corrupted file");
+            throw new ManagerSecurityException("File was tampered with or corrupted.");
         }
 
         //initialization of db1
@@ -259,11 +289,11 @@ public class Vault
         if (!arePasswordsEqual)
         {
             
-            if (logger.CheckLimit()) throw new Exception("Invalid password!");
+            if (logger.CheckLimit()) throw new ManagerSecurityException("Invalid password!");
             //attempts limit exceeded
             header = LockFile(header);
             UpdateLogsInFile(filename, db1, part4, header);
-            throw new Exception("Invalid password! Due to too much attempts file is now locked");
+            throw new ManagerSecurityException("Invalid password! Due to too much attempts file is now locked");
         }
 
 
@@ -283,10 +313,32 @@ public class Vault
         byte[] locked = EncryptKey(password, saltS1, headerChecksum, engine);
 
         logger.SetDb2(db2);
-        Vault v = new Vault(db1, db2, argon2, engine, filename, locked, passwordHash, saltS2, logger);
+        Vault v = new Vault(db1, db2, argon2, engine, filename, locked, passwordHash, saltS2, logger, new ClipboardUtility());
         return v;
     }
 
+    private static byte[] GetKeyFromFile(string filename)
+    {
+        byte[] data = FileIO.ReadFile(filename);
+        //scramble it inside
+        int length = data.Length;
+        int halfLength = length / 2;
+        //reverse first half
+        for (int i = 0; i < halfLength / 2; i++)
+        {
+            (data[i], data[halfLength - 1 - i]) = (data[halfLength - 1 - i], data[i]);
+        }
+        //swap halves
+        byte[] firstHalf = data.Take(halfLength).ToArray();
+        byte[] secondHalf = data.Skip(halfLength).ToArray();
+        byte[] swappedData =  new byte[length];
+        Array.Copy(firstHalf, 0, swappedData, 0, halfLength);
+        Array.Copy(secondHalf, 0, swappedData, halfLength, halfLength);
+        
+        byte[] key = SHA256.HashData(swappedData);
+        
+        return key;
+    }
     private static byte[] LockFile(byte[] header)
     {
         int p = 18;
@@ -522,7 +574,7 @@ public class Vault
         cipherName = cipherName.ToUpper();
         return cipherName switch
         {
-            "A" or "AES" => new AesCipherEngine(),
+            "A" or "AES" or "AES-256" => new AesCipherEngine(),
             "C" or "CHA" or "CHACHA20" => new ChaChaCipherEngine(),
             _ => throw new Exception("Unknown cipher: " + cipherName)
         };
@@ -542,26 +594,43 @@ public class Vault
     /*-----------------------------------------------------------------------------------------------*/
     /*----------------------------Vault actions------------------------------------------------------*/
 
-    public void AddEntry(Entry entry)
+    public bool ValidatePassword(string password)
     {
-        byte[] key = _kdf.GenerateKey(_hashedKey, out byte[] recordSalt);
-        byte[] cipherText = _engine.Encrypt(entry.GetPassword(), key);
-        byte[] buffer = new byte[cipherText.Length + recordSalt.Length];
-        Array.Copy(cipherText, 0, buffer, 0, cipherText.Length);
-        Array.Copy(recordSalt, 0, buffer, cipherText.Length, recordSalt.Length);
+        byte[] data = Encoding.UTF8.GetBytes(password);
+        return HashEngine.SCryptValidate(_hashedKey, data, _hashedKeySalt);
+    }
+    
+    public long AddEntry(Entry entry)
+    {
+        byte[] buffer = EncryptPassword(entry.GetPassword());
 
         Array.Clear(entry.GetPassword(), 0, entry.GetPassword().Length);
 
+        _db2.Open();
+        //create new catalog
+        long categoryId = entry.GetCategoryId();
+        if (categoryId == -1)
+        {
+            SqliteCommand addCategoryCommand = new SqliteCommand(@"INSERT INTO categories (Category) VALUES ($category)");
+            addCategoryCommand.Parameters.AddWithValue("$category", entry.GetCategory());
+            _db2.ExecuteQuery(addCategoryCommand);
+            categoryId = GetIdFromCategory(entry.GetCategory());
+        }
+        
         SqliteCommand command =
             new SqliteCommand(
                 @"INSERT INTO vault (Label, Login, Password, Category_Id) VALUES ($label, $login, $password, $categoryId)");
         command.Parameters.AddWithValue("$label", entry.GetLabel());
         command.Parameters.AddWithValue("$login", entry.GetLogin());
         command.Parameters.AddWithValue("$password", buffer);
-        command.Parameters.AddWithValue("$categoryId", entry.GetCategoryId());
+        command.Parameters.AddWithValue("$categoryId", categoryId);
 
-        _db2.Open();
         _db2.ExecuteQuery(command);
+        //gets last id from vault and returns it
+        SqliteCommand getLastID = new  SqliteCommand(@"SELECT MAX(Id) AS `Id` FROM vault");
+        _db2.ExecuteQueryWithResult(getLastID, out SqliteDataReader reader);
+        reader.Read();
+        return (long)reader["Id"];
     }
 
     public Entry? GetEntryById(long id, bool decryptPassword = false)
@@ -594,16 +663,160 @@ public class Vault
         string category = (string)readerCategory["Category"];
         if (!decryptPassword)
         {
-            Entry entry = new Entry(label, login, passwordBlob, categoryId, category);
+            Entry entry = new Entry(label, login, passwordBlob, false, categoryId, category);
             return entry;
         }
+
+        byte[] plainPassword = DecryptPassword(passwordBlob);
+        
+        Entry e = new Entry(label, login, plainPassword, true, categoryId, category);
+        return e;
+    }
+
+    public List<Entry> GetAllEntries()
+    {
+        List<Entry> entries = new List<Entry>();
+        string getMaxIndexQuery = @"SELECT v.Id, v.Label, V.Login, v.Password, v.Category_Id, c.Category FROM vault AS `v`, categories AS `c` WHERE v.Category_Id = c.Id";
+        SqliteCommand command = new SqliteCommand(getMaxIndexQuery);
+        _db2.Open();
+        _db2.ExecuteQueryWithResult(command, out SqliteDataReader reader);
+        
+        while (reader.Read())
+        {
+            Entry entry = new Entry(
+                (string)reader["Label"],
+                (string)reader["Login"],
+                (byte[])reader["Password"],
+                false,
+                (long)reader["Category_Id"],
+                (string)reader["Category"],
+                (long)reader["Id"]
+            );
+            entries.Add(entry);
+        }
+        return entries;
+    }
+
+    public List<string> GetAllCategories()
+    {
+        List<string> categories = new List<string>();
+        SqliteCommand command = new SqliteCommand(@"SELECT Category FROM categories");
+        _db2.Open();
+        _db2.ExecuteQueryWithResult(command, out SqliteDataReader reader);
+        while (reader.Read())
+        {
+            categories.Add((string)reader["Category"]);
+        }
+        return categories;
+    }
+
+    public long GetIdFromCategory(string category)
+    {
+        string query = @"SELECT Id FROM categories WHERE Category=$category";
+        
+        SqliteCommand command = new SqliteCommand(query);
+        command.Parameters.AddWithValue("$category", category);
+        _db2.Open();
+        _db2.ExecuteQueryWithResult(command, out SqliteDataReader reader);
+        if (!reader.HasRows)
+        {
+            return -1;
+        }
+        reader.Read();
+        return (long)reader["Id"];
+    }
+
+    public async Task CopyEntryLabel(Entry entry)
+    {
+        string label = entry.GetLabel();
+        await _clipboard.CopyStandard(label);
+    }
+
+    public async Task CopyEntryLogin(Entry entry)
+    {
+        string login = entry.GetLogin();
+        await _clipboard.CopyStandard(login);
+    }
+
+    public async Task CopyEntryCategory(Entry entry)
+    {
+        string? category = entry.GetCategory();
+        if (category == null) return;
+        await _clipboard.CopyStandard(category);
+    }
+
+    public async Task CopyEntryPassword(Entry entry)
+    {
+        bool isDecrypted = entry.IsDecrypted();
+        byte[] password = entry.GetPassword();
+        if (isDecrypted)
+        {
+            await _clipboard.CopySecure(password);
+            return;
+        }
+        byte[] plainPassword = DecryptPassword(password);
+        await _clipboard.CopySecure(plainPassword);
+    }
+
+    private byte[] EncryptPassword(byte[] plainPassword, byte[]? differentKey = null)
+    {
+        
+        byte[] key = _kdf.GenerateKey(differentKey ?? _hashedKey, out byte[] recordSalt);
+        byte[] cipherText = _engine.Encrypt(plainPassword, key);
+        byte[] buffer = new byte[cipherText.Length + recordSalt.Length];
+        Array.Copy(cipherText, 0, buffer, 0, cipherText.Length);
+        Array.Copy(recordSalt, 0, buffer, cipherText.Length, recordSalt.Length);
+        
+        return buffer;
+    }
+
+    public byte[] DecryptPassword(byte[] passwordBlob)
+    {
         byte[] recordSalt = passwordBlob.TakeLast(16).ToArray();
         byte[] passphrase = passwordBlob.SkipLast(16).ToArray();
         byte[] key = _kdf.GenerateKeyWithSalt(_hashedKey, recordSalt);
         byte[] plainPassword = _engine.Decrypt(passphrase, key);
         
-        Entry e = new Entry(label, login, plainPassword, categoryId, category);
-        return e;
+        return plainPassword;
+    }
+
+    public void ChangeMasterPassword(byte[] newMasterPassword)
+    {
+        byte[] oldMasterPasswordHash = _hashedKey;
+        byte[] oldMasterPasswordSalt = _hashedKeySalt;
+        
+        byte[] newMasterPasswordHash = HashEngine.SCryptHash(newMasterPassword, out byte[] newMasterPasswordSalt);
+
+        string passwordsQuery = @"SELECT Id, password FROM vault";
+        SqliteCommand command = new SqliteCommand(passwordsQuery);
+        _db2.Open();
+        _db2.ExecuteQueryWithResult(command, out SqliteDataReader reader);
+        //updating encryption on all stored passwords
+        Dictionary<long, byte[]> passwords = new Dictionary<long, byte[]>();
+        while (reader.Read())
+        {
+            long id = (long)reader["Id"];
+            byte[] passwordBlob = (byte[])reader["password"];
+            
+            byte[] plainPassword = DecryptPassword(passwordBlob);
+            
+            byte[] encryptedPassword = EncryptPassword(plainPassword, newMasterPasswordHash);
+            
+            passwords.Add(id, encryptedPassword);
+        }
+
+        foreach (long id in passwords.Keys)
+        {
+            string query = @"UPDATE vault SET password = $password WHERE Id = $id";
+            SqliteCommand updatePassword = new SqliteCommand(query);
+            updatePassword.Parameters.AddWithValue("$id", id);
+            updatePassword.Parameters.AddWithValue("$password", passwords[id]);
+            
+            _db2.Open();
+            _db2.ExecuteQuery(updatePassword);
+        }
+        
+        Save(newMasterPassword, newMasterPasswordHash, newMasterPasswordSalt);
     }
 
     public void UpdatePlainData(long id, string? label = null, string? login = null, long? categoryId = null)
@@ -617,13 +830,13 @@ public class Vault
         }
         if (login != null)
         {
-            commandBuilder += comma ? ", " : "" + @"Login=$login";
+            commandBuilder += (comma ? ", " : "") + @"Login=$login";
             comma = true;
         }
 
         if (categoryId != null)
         {
-            commandBuilder += comma ? ", " : "" + @"Category_Id=$categoryId";
+            commandBuilder += (comma ? ", " : "") + @"Category_Id=$categoryId";
             comma = true;
         }
         
@@ -642,15 +855,13 @@ public class Vault
         string commandBuilder = "UPDATE vault SET Password=$password WHERE Id=$id";
         SqliteCommand command = new SqliteCommand(commandBuilder);
         command.Parameters.AddWithValue("$id", id);
-        
-        byte[] key = _kdf.GenerateKey(_hashedKey, out byte[] recordSalt);
-        byte[] cipherText = _engine.Encrypt(plainPassword, key);
-        byte[] buffer = new byte[cipherText.Length + recordSalt.Length];
-        Array.Copy(cipherText, 0, buffer, 0, cipherText.Length);
-        Array.Copy(recordSalt, 0, buffer, cipherText.Length, recordSalt.Length);
+
+
+        byte[] buffer = EncryptPassword(plainPassword);
 
         Array.Clear(plainPassword, 0, plainPassword.Length);
-        
+
+
         command.Parameters.AddWithValue("$password", buffer);
         _db2.Open();
         _db2.ExecuteQuery(command);
@@ -663,7 +874,7 @@ public class Vault
         _db2.Open();
         _db2.ExecuteQuery(command);
     }
-    public void Export(string db1Name = "db1", string db2Name = "db2")
+    public void ExportDatabases(string db1Name = "db1", string db2Name = "db2")
     {
         byte[] db1Buffer = _db1.Serialize();
         byte[] db2Buffer = _db2.Serialize();
@@ -677,8 +888,10 @@ public class Vault
         Save();
     }
 
-    public void Save()
+    public void Save(byte[]? differentKey = null, byte[]? differentKeyHash = null, byte[]? differentKeySalt = null)
     {
+        bool swapPasswords = differentKey != null && differentKeyHash != null && differentKeySalt != null;
+        
         //read the vault file and extract header
         byte[] fileBuffer = FileIO.ReadFile(FileName);
         byte[] header = fileBuffer.Take(32).ToArray();
@@ -698,16 +911,35 @@ public class Vault
 
         //recalculate header checksum
         byte[] newHeaderChecksum = SHA256.HashData(header);
+        //read old header checksum for validation and decryption
+        byte[] oldHeaderChecksum = fileBuffer.Skip(32).Take(32).ToArray();
+        
+        byte[] key, salt;
+        if (!swapPasswords)
+        {
+            //acquire file key from its encrypted storage
+            byte[] password = DecryptKey(_lockedKey, oldHeaderChecksum, _engine, out byte[] s1);
+            //using argon2 kdf generate new db2 encryption key
+            key = _kdf.GenerateKey(password, out byte[] s);
+            salt = s;
+            //replaces old password with a new one in app-memory if header has changed
+            if (Arrays.AreEqual(oldHeaderChecksum, newHeaderChecksum)) {
+                _lockedKey = EncryptKey(password, salt, newHeaderChecksum, _engine);
+            }
+            //wipe un-encrypted password
+            Array.Clear(password, 0, password.Length);
+        }
+        else
+        {
+            //generate key from new master password
+            key = _kdf.GenerateKey(differentKey, out byte[] s);
+            salt = s;
+            //override stored values with new coresponding to new master password
+            _lockedKey = EncryptKey(differentKey, salt, key, _engine);
+            _hashedKey = differentKeyHash;
+            _hashedKeySalt = differentKeySalt;
+        }
 
-        //acquire file key from its encrypted storage
-        byte[] headerChecksum = fileBuffer.Skip(32).Take(32).ToArray();
-        byte[] password = DecryptKey(_lockedKey, headerChecksum, _engine, out byte[] s1);
-        //using argon2 kdf generate new db2 encryption key
-        byte[] key = _kdf.GenerateKey(password, out byte[] salt);
-        //replaces old password with a new one in app-memory if header has changed
-        _lockedKey = EncryptKey(password, salt, newHeaderChecksum, _engine);
-        //wipe un-encrypted password
-        Array.Clear(password, 0, password.Length);
         //encrypt db2 buffer with new key
         db2Buffer = _engine.Encrypt(db2Buffer, key, 32);
         //calculate byte-array lengths of encrypted db2
@@ -730,18 +962,23 @@ public class Vault
         FileIO.WriteFile(FileName, buffer);
     }
 
-    public class Entry(string label, string login, byte[] password, long categoryId, string? category = null)
+    public class Entry(string label, string login, byte[] password, bool isDecrypted, long categoryId, string? category = null, long id = -1)
     {
+        private long _id = id;
         private string _label = label;
         private string _login = login;
         private byte[] _password = password;
+        private bool _isDecrypted = isDecrypted;
+        
         private long _categoryId = categoryId;
         private string? _category = category;
 
         public string GetLabel() { return _label; }
         public string GetLogin() { return _login; }
         public byte[] GetPassword() { return _password; }
+        public bool IsDecrypted() { return _isDecrypted; }
         public long GetCategoryId() { return _categoryId; }
         public string? GetCategory() { return _category; }
+        public long GetId() { return _id; }
     }
 }
