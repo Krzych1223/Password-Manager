@@ -82,6 +82,14 @@
                                VerticalAlignment="Center"
                                Margin="0,0,10,0"/>
                     
+                    <Button x:Name="ChangeMasterPassword"
+                            Background="Green"
+                            Margin="0,0,0,0"
+                            Content="Change Master Password"
+                            Padding="10,6"
+                            VerticalAlignment="Center"
+                            Click="OnMasterPasswordChange"/>
+
                     <Border Background="{StaticResource ElevatedBgBrush}"
                             BorderBrush="{StaticResource BorderSubtleBrush}"
                             BorderThickness="1"

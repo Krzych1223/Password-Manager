@@ -1,6 +1,7 @@
 using System.Windows;
+using Password_Manager.gui;
 
-namespace Password_Manager.gui;
+namespace Password_Manager;
 
 public partial class App : Application
 {
