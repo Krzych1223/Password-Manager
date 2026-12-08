@@ -1,5 +1,6 @@
 
 using System.Windows;
+using Password_Manager.connect;
 
 namespace Password_Manager.gui;
 
@@ -9,12 +10,15 @@ public partial class ChangeMasterPassword : Window
     private string CurrentPassword {get => CurrentPasswordInput.Password;}
     private string NewPassword {get => NewPasswordInput.Password; }
     private string ConfirmNewPassword {get => ConfirmPasswordInput.Password; }
+    private VaultController _controller;
 
     public event Func<string, string, bool>? ChangedPassword; //in arguments are currentPass, NewPass in this order. Return bool to confirm the change was successful
 
-    public ChangeMasterPassword()
+    public ChangeMasterPassword(VaultController controller)
     {
         InitializeComponent();
+        _controller = controller;
+        _controller.SetMasterChange(this);
     }
 
     private void OnChangePassword(object sender, RoutedEventArgs e)
@@ -23,7 +27,7 @@ public partial class ChangeMasterPassword : Window
         {
             ErrorWindow.Show(this, "New passwords dont match");
             return;
-        } //if passes dont match just show error and end
+        } //if passes don't match just show error and end
             
 
         bool? result = ChangedPassword?.Invoke(CurrentPassword, NewPassword);
@@ -34,7 +38,7 @@ public partial class ChangeMasterPassword : Window
             return;
         }
 
-        Close();//if it went successfuly just close
+        Close();//if it went successfully just close
     }
 
 }

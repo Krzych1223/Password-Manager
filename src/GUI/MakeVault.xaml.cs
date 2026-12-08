@@ -1,17 +1,25 @@
 using System.Windows;
 using Microsoft.Win32;
+using Password_Manager.connect;
 
 namespace Password_Manager.gui;
 
 public partial class MakeVault : Window
 {
-    public MakeVault() => InitializeComponent();
+    public MakeVault(VaultController vaultController)
+    {
+        InitializeComponent();
+        _controller = vaultController; 
+        _controller.SetMakeVault(this);
+    }
 
     //these strings are for controler
     public string VaultPath { get => VaultInput.Text.Trim(); }
     public string KeyFilePath { get => KeyFileInput.Text.Trim(); }
     public string Password { get => PasswordInput.Password; }
     public string EncryptionAlgorithm { get => EncryptionAlgorithmInput.Text; }
+    
+    private VaultController _controller;
 
     public event Func<string, string, string, string, bool>? CreateVaultClicked; //invoked when user chooses all the options and presses create. Data can be either retrived from the arguments passed in the event or from public getters above. Return value indicates whether creation of vault of successful or not
 
@@ -68,7 +76,7 @@ public partial class MakeVault : Window
 
         if (result != null && result != false){
             //Make the main window
-            MainWindow newWindow = new MainWindow(); //no data to start with
+            MainWindow newWindow = new MainWindow(_controller); //no data to start with
             Application.Current.MainWindow = newWindow; 
 
             newWindow.Show();
@@ -94,4 +102,5 @@ public partial class MakeVault : Window
         error.Owner = this;
         error.ShowDialog();
     }
+
 }

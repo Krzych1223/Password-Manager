@@ -1,4 +1,5 @@
 using System.Windows;
+using Password_Manager.connect;
 using Password_Manager.gui;
 
 namespace Password_Manager;
@@ -8,14 +9,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        VaultSelector window = new VaultSelector();
+        VaultSelector window = new VaultSelector(out VaultController vaultController);
         window.Show();
     }
 
-    //TODO: App_exist
-
-    private void App_Exit(object sender, ExitEventArgs e)
+    public void App_Exit(object sender, ExitEventArgs e)
     {
-        //TODO: handle the exit
+        Current.Shutdown();
     }
 }

@@ -1,17 +1,32 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using Password_Manager.connect;
 
 namespace Password_Manager.gui;
 
 public partial class VaultSelector : Window
 {
-    public VaultSelector() => InitializeComponent();
+    public VaultSelector(out VaultController vaultController)
+    {
+        InitializeComponent();
+        vaultController = new VaultController(this);
+        _controller =  vaultController;
+    }
+
+    private VaultController _controller;
 
     public string VaultPath { get => VaultInput.Text; set => VaultInput.Text = value; }
     public string KeyFilePath { get => KeyFileInput.Text; set => KeyFileInput.Text = value; }
     public string Password => PasswordInput.Password;
+    private bool _isProgrammaticClose;
+    public void ForceClose()
+    {
+        _isProgrammaticClose = true;
+        Close();
+    }
 
     public event RoutedEventHandler? OpenClicked //invoked when user tries to open a vault. Controler should either launch an error window with a proper message or OpenMainWindow
     {
@@ -24,13 +39,14 @@ public partial class VaultSelector : Window
         ErrorWindow.Show(this, mess); //wrapper
     }
 
-    public void OpenMainWindow(List<EntryRow> entries) { 
-        MainWindow newWindow = new MainWindow(entries);
+    public void OpenMainWindow(VaultController vaultController)
+    {
+        MainWindow newWindow = new MainWindow(vaultController);
 
         Application.Current.MainWindow = newWindow; 
 
         newWindow.Show();
-        this.Close(); 
+        ForceClose();
     }
 
     private void OnBrowseVault(object sender, RoutedEventArgs e) =>
@@ -76,7 +92,7 @@ public partial class VaultSelector : Window
 
     private void OnMakeVault(object sender, RoutedEventArgs e)
     {
-        MakeVault dialog = new MakeVault();
+        MakeVault dialog = new MakeVault(_controller);
         dialog.Owner = this;
         if (dialog.ShowDialog() == true)
         {
@@ -86,5 +102,13 @@ public partial class VaultSelector : Window
         }
     }
 
+    private void VaultSelector_OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_isProgrammaticClose)
+        {
+            return;
+        }
+        Application.Current.Shutdown();
+    }
 }
 

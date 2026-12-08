@@ -6,6 +6,7 @@
         Height="560"
         MinWidth="760"
         MinHeight="440"
+        Closing="MainWindow_OnClosing"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <ContextMenu x:Key="EntryContextMenu">
@@ -151,7 +152,15 @@
                         </ListView.ItemContainerStyle>
                         <ListView.View>
                             <GridView>
-                                <GridViewColumn Header="Category" Width="150">
+                                <GridViewColumn Width="130">
+                                    <GridViewColumn.Header>
+                                        <ComboBox x:Name="CatalogFilterComboBox"
+                                                  Margin="5,0,0,0"
+                                                  Width="100"
+                                                  SelectionChanged="CatalogFilterComboBox_OnSelectionChanged">
+                                    
+                                        </ComboBox>
+                                    </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Catalog}"
@@ -162,7 +171,27 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-
+                                <!--Sorting icon-->
+                                <GridViewColumn Width="45">
+                                    <GridViewColumn.Header>
+                                        <Border CornerRadius="3" BorderBrush="{StaticResource BorderBrush}"
+                                                BorderThickness="1" DockPanel.Dock="Top">
+                                            <StackPanel x:Name="CatalogSort"
+                                                        Background="Transparent"
+                                                        MouseDown="CatalogSortPath_OnMouseDown">
+                                                <Path x:Name="CatalogSortPath"
+                                                    Data="{StaticResource IconSort}"
+                                                    Fill="White"
+                                                />
+                                            </StackPanel>
+                                            </Border>
+                                    </GridViewColumn.Header>
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel></StackPanel>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
                                 <GridViewColumn Header="Label" Width="240">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -189,7 +218,27 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-
+                                <!--Sorting icon-->
+                                <GridViewColumn Width="45">
+                                    <GridViewColumn.Header>
+                                        <Border CornerRadius="3" BorderBrush="{StaticResource BorderBrush}"
+                                                BorderThickness="1" DockPanel.Dock="Top">
+                                        <StackPanel x:Name="LabelSort"
+                                                    Background="Transparent"
+                                                    MouseDown="LabelSortPath_OnMouseDown">
+                                            <Path x:Name="LabelSortPath"
+                                                  Data="{StaticResource IconSort}"
+                                                  Fill="White"
+                                            />
+                                        </StackPanel>
+                                            </Border>
+                                    </GridViewColumn.Header>
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel></StackPanel>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
                                 <GridViewColumn Header="Login" Width="240">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -229,8 +278,31 @@
                                        FontSize="12.5"
                                        VerticalAlignment="Center"/>
                         </StackPanel>
+                        <StackPanel x:Name="ControlsPanel"
+                                    Height="Auto"
+                                    Margin="0, 0, 0, 20"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Top"
+                                    HorizontalAlignment="Right"
+                                    Visibility="Collapsed">
+                            <Button x:Name="SubmitChangesButton"
+                                    IsDefault="True"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    HorizontalAlignment="Stretch"
+                                    Visibility="Hidden"
+                                    Padding="10,7"
+                                    Click="OnUpdateEntry">></Button>
+                            <Path Data="{StaticResource IconEdit}"
+                                  Fill="Cyan"
+                                  MouseDown="UpdatePath_Click"
+                                  Margin="0, 0, 20, 0"/>
+                                        <Path Data="{StaticResource IconTrashCan}"
+                                              Fill="IndianRed"
+                                              MouseDown="DeletePath_Click"/>
+                        </StackPanel>
 
                         <Grid x:Name="DetailsGrid"
+                              Margin="0, 20, 0, 0"
                               Visibility="Collapsed"
                               ContextMenu="{StaticResource EntryContextMenu}">
                             <Grid.Resources>
@@ -269,12 +341,13 @@
                                 <TextBox x:Name="SelectedPasswordBox"
                                          Grid.Column="0"
                                          IsReadOnly="True"
+                                         SelectionChanged="TextBox_SelectionChanged"
                                          FontFamily="Consolas, Cascadia Mono, Courier New"/>
                                 <ToggleButton x:Name="ShowPasswordsToggle"
                                               Grid.Column="1"
                                               Padding="10,6"
                                               Margin="6,0,0,0"
-                                              IsChecked="True"
+                                              IsChecked="False"
                                               Content="Hide"
                                               Style="{StaticResource ToolbarToggleStyle}"
                                               ToolTip="Show or hide password"

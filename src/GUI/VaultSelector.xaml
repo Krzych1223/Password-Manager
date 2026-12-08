@@ -4,6 +4,7 @@
         Title="Vault Selector - Password Manager"
         Width="480"
         MinWidth="440"
+        Closing="VaultSelector_OnClosing"
         ResizeMode="CanMinimize"
         SizeToContent="Height"
         WindowStartupLocation="CenterScreen">
