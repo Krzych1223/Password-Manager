@@ -4,6 +4,8 @@
         Title="Vault Selector - Password Manager"
         Width="480"
         MinWidth="440"
+        Background="{StaticResource SurfaceBgBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
         Closing="VaultSelector_OnClosing"
         ResizeMode="CanMinimize"
         SizeToContent="Height"

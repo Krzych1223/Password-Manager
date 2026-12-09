@@ -4,6 +4,8 @@
         Title="Error"
         MinWidth="340"
         MaxWidth="460"
+        Background="{StaticResource SurfaceBgBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
         ResizeMode="NoResize"
         SizeToContent="WidthAndHeight"
         WindowStartupLocation="CenterOwner">
