@@ -62,6 +62,14 @@ public class Logger
         _db1.ExecuteQuery(updateLockCounter);
     }
 
+    public SqliteDataReader LogsReader()
+    {
+        const string  query = @"SELECT l.Id, l.Time_Stamp, s.Status  FROM login_attempts AS `l`, status AS `s` WHERE l.Status_Id = s.Id";
+        _db1.Open();
+        _db1.ExecuteQueryWithResult(new SqliteCommand(query), out SqliteDataReader reader);
+        return reader;
+    }
+
     public void ClearLogs()
     {
         SqliteCommand[] commands =

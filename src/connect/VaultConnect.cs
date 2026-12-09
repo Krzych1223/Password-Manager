@@ -1,7 +1,10 @@
 ﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using Password_Manager.core.cryptography;
+using Password_Manager.core.io;
+using Password_Manager.core.sqlite;
 using Password_Manager.gui;
 
 namespace Password_Manager.connect;
@@ -191,9 +194,9 @@ public class VaultController
         };
     }
 
-    private bool CreateVault(string path, string keyFile, string password, string algo)
+    private bool CreateVault(string path, string name, string keyFile, string password, string algo, bool demo)
     {
-        if (string.IsNullOrEmpty(path) || !path.EndsWith(".vlt"))
+        if (string.IsNullOrEmpty(name) )
         {
             return false;
         }
@@ -224,7 +227,7 @@ public class VaultController
         }
 
         //todo: add locking parameters
-        SetVault(Vault.Create(path, activeMaster, cipher: algo));
+        SetVault(Vault.Create(path + "\\" + name, activeMaster, cipher: algo, demo: demo));
         _isActive = true;
         return true;
     }
@@ -259,5 +262,28 @@ public class VaultController
         byte[] newPasswordEncoded = Encoding.UTF8.GetBytes(newPassword);
         _v.ChangeMasterPassword(newPasswordEncoded);
         return true;
+    }
+
+    public void logsToPdf(string pathWithName)
+    {
+        if (!_isActive) return;
+
+        SqliteDataReader reader = _v.GetLogsReader();
+        byte[] pdf = PDFGenerator.GeneratePdf(reader);
+        
+        FileIO.WriteFile(pathWithName, pdf);
+    }
+    
+    public void vaultToCsv(string pathWithName)
+    {
+        if (!_isActive) return;
+        List<Vault.Entry> entries = _v.GetAllEntries();
+        string builder = "Id, Label, Login, Password, Category_Id, Category\n";
+        foreach (Vault.Entry entry in entries)
+        {
+            builder += entry.GetId() + ", " + entry.GetLabel() + ", " + entry.GetLogin() + ", " + Encoding.UTF8.GetString(_v.DecryptPassword(entry.GetPassword())) + ", " + entry.GetCategoryId() + ", " + entry.GetCategory() + "\n";
+        }
+        byte[] bytes = Encoding.UTF8.GetBytes(builder);
+        FileIO.WriteFile(pathWithName, bytes);
     }
 }

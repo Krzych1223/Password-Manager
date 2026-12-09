@@ -20,7 +20,7 @@
         <Color x:Key="AccentSelectionColor">#283E24</Color>
         <Color x:Key="AccentBadgeBgColor">#21331E</Color>
 
-        <Color x:Key="TextPrimaryColor">#EAEFF7</Color>
+        <Color x:Key="TextPrimaryColor">#8A8F87</Color>
         <Color x:Key="TextSecondaryColor">#9AA4B4</Color>
         <Color x:Key="TextMutedColor">#6C7687</Color>
 

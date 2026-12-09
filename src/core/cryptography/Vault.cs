@@ -41,7 +41,7 @@ public class Vault
     }
 
     public static Vault Create(string name, object master, string cipher = "AES", bool isCompressed = false,
-        bool isLocked = true, int lockLimit = 5, int lockTimeMinutes = 12 * 60)
+        bool isLocked = true, int lockLimit = 5, int lockTimeMinutes = 12 * 60, bool demo = false)
     {
 
         byte[] password;
@@ -157,6 +157,20 @@ public class Vault
         FileIO.WriteFile(name + Extension, buffer);
         Vault v = new Vault(db1, db2, argon2, engine, name + Extension, locked, passwordHash, saltS2, new Logger(db1), new ClipboardUtility());
         v._logger.SetDb2(db2);
+        if (demo)
+        {
+            string[][] demoData =
+            [
+                ["bank", "00997865511", "e#Ph!bN7x1?CJnXO", "Banking"],
+                ["work mail", "john.smith@company.com", "NKsV ^ p0Uq_W_ * A(Q", "Work"],
+                ["personal email", "jsmit1337@example.org", "IOUtVW1u@c98Pjpo", "E - Mail"]
+            ];
+            foreach (string[] line in demoData)
+            {
+                Entry entry = new Entry(line[0], line[1], Encoding.UTF8.GetBytes(line[2]), false, -1, line[3]);
+                v.AddEntry(entry);
+            }
+        }
         return v;
     }
 
@@ -710,6 +724,11 @@ public class Vault
         return categories;
     }
 
+    public SqliteDataReader GetLogsReader()
+    {
+        return _logger.LogsReader();
+    }
+
     public long GetIdFromCategory(string category)
     {
         string query = @"SELECT Id FROM categories WHERE Category=$category";
@@ -784,7 +803,6 @@ public class Vault
     {
         byte[] oldMasterPasswordHash = _hashedKey;
         byte[] oldMasterPasswordSalt = _hashedKeySalt;
-        
         byte[] newMasterPasswordHash = HashEngine.SCryptHash(newMasterPassword, out byte[] newMasterPasswordSalt);
 
         string passwordsQuery = @"SELECT Id, password FROM vault";
@@ -837,7 +855,6 @@ public class Vault
         if (categoryId != null)
         {
             commandBuilder += (comma ? ", " : "") + @"Category_Id=$categoryId";
-            comma = true;
         }
         
         commandBuilder += @" WHERE Id=$id";
@@ -939,7 +956,6 @@ public class Vault
             _hashedKey = differentKeyHash;
             _hashedKeySalt = differentKeySalt;
         }
-
         //encrypt db2 buffer with new key
         db2Buffer = _engine.Encrypt(db2Buffer, key, 32);
         //calculate byte-array lengths of encrypted db2

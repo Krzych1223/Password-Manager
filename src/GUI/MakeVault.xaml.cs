@@ -14,6 +14,7 @@ public partial class MakeVault : Window
     }
 
     //these strings are for controler
+    public string VaultName { get => VaultNameForm.Text.Trim(); }
     public string VaultPath { get => VaultInput.Text.Trim(); }
     public string KeyFilePath { get => KeyFileInput.Text.Trim(); }
     public string Password { get => PasswordInput.Password; }
@@ -21,18 +22,19 @@ public partial class MakeVault : Window
     
     private VaultController _controller;
 
-    public event Func<string, string, string, string, bool>? CreateVaultClicked; //invoked when user chooses all the options and presses create. Data can be either retrived from the arguments passed in the event or from public getters above. Return value indicates whether creation of vault of successful or not
+    public event Func<string, string, string, string, string, bool, bool>? CreateVaultClicked; //invoked when user chooses all the options and presses create. Data can be either retrived from the arguments passed in the event or from public getters above. Return value indicates whether creation of vault of successful or not
 
-    private void OnBrowseVault(object sender, RoutedEventArgs e)
+    private void OnBrowseVaultLocation(object sender, RoutedEventArgs e)
     {
-        var dialog = new SaveFileDialog
+        var dialog = new OpenFolderDialog()
         {
-            Filter = "Vault files (*.vlt)|*.vlt|All files (*.*)|*.*",
-            DefaultExt = ".vlt",
-            AddExtension = true
+            Title="Select location",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            Multiselect = false,
+            
         };
         if (dialog.ShowDialog() == true)
-            VaultInput.Text = dialog.FileName;
+            VaultInput.Text = dialog.FolderName;
     }
 
     private void OnBrowseKeyFile(object sender, RoutedEventArgs e)
@@ -53,6 +55,12 @@ public partial class MakeVault : Window
             return;
         }
 
+        if (string.IsNullOrEmpty(VaultName))
+        {
+            ShowValidationError("choose a vault name");
+            return;
+        }
+
         if (string.IsNullOrEmpty(Password))
         {
             ShowValidationError("enter a password");
@@ -66,12 +74,16 @@ public partial class MakeVault : Window
             return;
         }
 
+        bool demo = DemoCheckbox.IsChecked == true;
+
         //everything went right so CreateVaultClicked can be invoked.
         bool? result = CreateVaultClicked?.Invoke(
             VaultPath,
+            VaultName,
             KeyFilePath,
             Password,
-            EncryptionAlgorithm
+            EncryptionAlgorithm,
+            demo
         );
 
         if (result != null && result != false){

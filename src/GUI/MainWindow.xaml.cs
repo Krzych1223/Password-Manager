@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Microsoft.Win32;
 using Password_Manager.connect;
 
 namespace Password_Manager.gui;
@@ -464,6 +465,40 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(catalog))
         {
             FilterEntriesByCatalog(catalog);
+        }
+    }
+
+    private void ExportVaultButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        const string name = "vault_export.csv";
+        var dialog = new OpenFolderDialog
+        {
+            Title="Select location",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            Multiselect = false,
+            
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            string path = dialog.FolderName + "\\" + name;
+            _controller.vaultToCsv(path);
+        }
+    }
+
+    private void ExportLogsButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        const string name = "logs_export.pdf";
+        var dialog = new OpenFolderDialog
+        {
+            Title="Select location",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            Multiselect = false,
+            
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            string path = dialog.FolderName + "\\" + name;
+            _controller.logsToPdf(path);
         }
     }
 }

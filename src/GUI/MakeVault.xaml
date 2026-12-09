@@ -47,6 +47,20 @@
                 CornerRadius="8"
                 Padding="18">
             <StackPanel>
+                <!--Vault Name-->
+                <StackPanel Orientation="Horizontal" Margin="0, 0, 0, 10">
+                    <Path Data="{StaticResource IconEdit}"
+                          Fill="{StaticResource AccentHoverBrush}"
+                          Width="13" Height="13"
+                          Stretch="Uniform"
+                          VerticalAlignment="Center"
+                          Margin="0,0,7,0"/>
+                    <TextBlock Text="Vault File Location" Style="{StaticResource FieldLabelStyle}"/>
+                </StackPanel>
+                <StackPanel Margin="0, 5, 0, 10">
+                    <TextBox x:Name="VaultNameForm" Tag="Vault name"/>
+                </StackPanel>
+                
                 <!-- Vault Path -->
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                     <Path Data="{StaticResource IconDatabase}"
@@ -67,7 +81,7 @@
                             Grid.Column="1"
                             Margin="8,0,0,0"
                             Padding="12,7"
-                            Click="OnBrowseVault">
+                            Click="OnBrowseVaultLocation">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconFolder}"
                                   Fill="{StaticResource TextSecondaryBrush}"
@@ -174,6 +188,14 @@
                     <TextBlock Text="Confirm Password" Style="{StaticResource FieldLabelStyle}"/>
                 </StackPanel>
                 <PasswordBox x:Name="ConfirmPasswordInput"/>
+                <Grid Margin="0, 10, 0, 0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin = "15, 0, 0, 0" Grid.Column="1" Style="{StaticResource FieldLabelStyle}">Include demo data</TextBlock>
+                    <CheckBox x:Name="DemoCheckbox" Grid.Column="0"/>
+                </Grid>
             </StackPanel>
         </Border>
 
