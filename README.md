@@ -5,6 +5,7 @@ Encrypted, offline, open source password database manager
 - Two layers of encryption protecting users passwords
 - Support for AES-GCM-256 and ChaCha20-Poly1305 ciphers
 - Argon2 Key-Deriving and SCrypt Cryptographic hashing functions
+- Intuitive user interface
 - Easy ability to add, edit and delete entries
 - Confirmation before saving - All changes are in-memory until you click Save
 - Secure copying of password and other data that clears clipboard after 15 and 30 seconds respectively
