@@ -4,6 +4,8 @@
         Title="Create New Vault - Password Manager"
         Width="460"
         MinWidth="420"
+        Background="{StaticResource SurfaceBgBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
         ResizeMode="CanMinimize"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner">

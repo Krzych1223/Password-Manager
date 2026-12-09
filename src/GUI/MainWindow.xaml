@@ -6,6 +6,8 @@
         Height="560"
         MinWidth="760"
         MinHeight="440"
+        Background="{StaticResource SurfaceBgBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
         Closing="MainWindow_OnClosing"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
