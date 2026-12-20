@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using Microsoft.Win32;
 using Password_Manager.connect;
 
@@ -11,6 +12,12 @@ public partial class MakeVault : Window
         InitializeComponent();
         _controller = vaultController; 
         _controller.SetMakeVault(this);
+
+        LockoutCheckbox.IsChecked = false;
+        LockoutCheckbox.Checked += OnLockoutCheckboxChanged;
+        LockoutCheckbox.Unchecked += OnLockoutCheckboxChanged;
+
+        UpdateLockoutFieldsState();
     }
 
     //these strings are for controler
@@ -19,10 +26,16 @@ public partial class MakeVault : Window
     public string KeyFilePath { get => KeyFileInput.Text.Trim(); }
     public string Password { get => PasswordInput.Password; }
     public string EncryptionAlgorithm { get => EncryptionAlgorithmInput.Text; }
+    public bool IsLockoutEnabled { get => LockoutCheckbox.IsChecked == true; }
     
     private VaultController _controller;
 
-    public event Func<string, string, string, string, string, bool, bool>? CreateVaultClicked; //invoked when user chooses all the options and presses create. Data can be either retrived from the arguments passed in the event or from public getters above. Return value indicates whether creation of vault of successful or not
+    private const int MinAttempts = 5;
+    private const int MaxAttempts = 255;
+    private const int MinDelayMinutes = 1;
+    private const int MaxDelayMinutes = 1440;
+
+    public event Func<string, string, string, string, string, bool, bool, int, int, bool>? CreateVaultClicked; //invoked when user chooses all the options and presses create. Data can be either retrived from the arguments passed in the event or from public getters above. Return value indicates whether creation of vault of successful or not
 
     private void OnBrowseVaultLocation(object sender, RoutedEventArgs e)
     {
@@ -75,6 +88,30 @@ public partial class MakeVault : Window
         }
 
         bool demo = DemoCheckbox.IsChecked == true;
+        bool isLocked = IsLockoutEnabled;
+        int lockLimit = MinAttempts;
+        int lockTimeMinutes = 12 * 60;
+
+        
+
+        if (isLocked) //only if its supposed to be locked
+        {
+            int.TryParse(AttemptsInput.Text.Trim(), out lockLimit);
+            if (lockLimit < MinAttempts || lockLimit > MaxAttempts)
+            {
+                ShowValidationError($"Attempts must be between {MinAttempts} and {MaxAttempts}.");
+                return; //attempt failed just close
+            }
+
+            int.TryParse(LockoutDelayInput.Text.Trim(), out lockTimeMinutes);
+            if (lockTimeMinutes < MinDelayMinutes || lockTimeMinutes > MaxDelayMinutes)
+            {
+                ShowValidationError($"Delay must be between {MinDelayMinutes} and {MaxDelayMinutes} minutes.");
+                return;
+            }
+        }
+
+
 
         //everything went right so CreateVaultClicked can be invoked.
         bool? result = CreateVaultClicked?.Invoke(
@@ -83,7 +120,10 @@ public partial class MakeVault : Window
             KeyFilePath,
             Password,
             EncryptionAlgorithm,
-            demo
+            demo,
+            isLocked,
+            lockLimit,
+            lockTimeMinutes
         );
 
         if (result != null && result != false){
@@ -106,6 +146,18 @@ public partial class MakeVault : Window
     private void OnCancel(object sender, RoutedEventArgs e)
     {
         this.Close(); 
+    }
+
+    private void OnLockoutCheckboxChanged(object sender, RoutedEventArgs e) //this runs when lockout checkbox changes
+    {
+        UpdateLockoutFieldsState();
+    }
+
+    private void UpdateLockoutFieldsState() //updates the box
+    {
+        bool enabled = LockoutCheckbox.IsChecked == true; //checks again if its true or no
+        AttemptsInput.IsEnabled = enabled; //disables the inputs if checkbox
+        LockoutDelayInput.IsEnabled = enabled;
     }
 
     private void ShowValidationError(string message) //error window
