@@ -56,7 +56,6 @@ public class Vault
             default:
                 throw new ManagerSecurityException("Invalid master type");
         }
-
         //Initializes both databases, creates required tables and relations
         InitDatabases(out SQLiteDriver db1, out SQLiteDriver db2);
         //databases and their checksums arrays
@@ -163,7 +162,7 @@ public class Vault
             [
                 ["bank", "00997865511", "e#Ph!bN7x1?CJnXO", "Banking"],
                 ["work mail", "john.smith@company.com", "NKsV ^ p0Uq_W_ * A(Q", "Work"],
-                ["personal email", "jsmit1337@example.org", "IOUtVW1u@c98Pjpo", "E - Mail"]
+                ["personal email", "jsmit1337@example.org", "IOUtVW1u@c98Pjpo", "E-Mail"]
             ];
             foreach (string[] line in demoData)
             {
@@ -254,7 +253,7 @@ public class Vault
 
         bool resetAttempts = false;
         //checking whether file is locked
-        bool isLocked = ((header[18] & 0X04) >> 2) == 1;
+        bool isLocked = (header[18] & 0X04) >> 2 == 1;
         if (isLocked)
         {
             DateTime timestamp = DateTime.Now;
@@ -264,7 +263,6 @@ public class Vault
             {
                 throw new ManagerSecurityException("File is locked Until: " + timestampFile);
             }
-
             //if lock time has passed, clear timestamp and reset attempts
             header[18] ^= 0x04;
             for (int i = 0; i < 8; i++)
@@ -572,7 +570,6 @@ public class Vault
             @"INSERT INTO categories (Category) VALUES ('General'), ('Work'), ('Internet'), ('E-Mail'), ('Banking')"
             //todo: add changelog table
         ];
-
         //db1 ==> LOG
         db1 = new SQLiteDriver();
         db1.Open();
@@ -593,7 +590,6 @@ public class Vault
             _ => throw new Exception("Unknown cipher: " + cipherName)
         };
     }
-
     /**
      * Adds a layer of 16 bytes filled with 0xFF in provided buffer on specified position,
      * to create a border between parts
@@ -607,7 +603,7 @@ public class Vault
     }
     /*-----------------------------------------------------------------------------------------------*/
     /*----------------------------Vault actions------------------------------------------------------*/
-
+    /*-----------------------------------------------------------------------------------------------*/
     public bool ValidatePassword(string password)
     {
         byte[] data = Encoding.UTF8.GetBytes(password);
@@ -617,20 +613,32 @@ public class Vault
     public long AddEntry(Entry entry)
     {
         byte[] buffer = EncryptPassword(entry.GetPassword());
-
         Array.Clear(entry.GetPassword(), 0, entry.GetPassword().Length);
 
         _db2.Open();
-        //create new catalog
+        //assign id to entry category
+        //first try to get it from entry directly
         long categoryId = entry.GetCategoryId();
+        //-1 if not provided
         if (categoryId == -1)
         {
-            SqliteCommand addCategoryCommand = new SqliteCommand(@"INSERT INTO categories (Category) VALUES ($category)");
-            addCategoryCommand.Parameters.AddWithValue("$category", entry.GetCategory());
-            _db2.ExecuteQuery(addCategoryCommand);
-            categoryId = GetIdFromCategory(entry.GetCategory());
+            //check if category is already in the table to avoid duplicating
+            long possibleId = GetIdFromCategory(entry.GetCategory());
+            if (possibleId != -1)
+            {
+                categoryId = possibleId;
+            }
+            else
+            {
+                //create new catalog
+                SqliteCommand addCategoryCommand =
+                    new SqliteCommand(@"INSERT INTO categories (Category) VALUES ($category)");
+                addCategoryCommand.Parameters.AddWithValue("$category", entry.GetCategory());
+                _db2.ExecuteQuery(addCategoryCommand);
+                categoryId = GetIdFromCategory(entry.GetCategory());
+            }
         }
-        
+
         SqliteCommand command =
             new SqliteCommand(
                 @"INSERT INTO vault (Label, Login, Password, Category_Id) VALUES ($label, $login, $password, $categoryId)");
@@ -745,23 +753,17 @@ public class Vault
         return (long)reader["Id"];
     }
 
-    public async Task CopyEntryLabel(Entry entry)
+    //1 - label, 2 - login, 3 - category
+    public async Task CopyEntryPlainData(Entry entry, int dataNum)
     {
-        string label = entry.GetLabel();
-        await _clipboard.CopyStandard(label);
-    }
-
-    public async Task CopyEntryLogin(Entry entry)
-    {
-        string login = entry.GetLogin();
-        await _clipboard.CopyStandard(login);
-    }
-
-    public async Task CopyEntryCategory(Entry entry)
-    {
-        string? category = entry.GetCategory();
-        if (category == null) return;
-        await _clipboard.CopyStandard(category);
+        string? data = dataNum switch
+        {
+            1 => entry.GetLabel(),
+            2 => entry.GetLogin(),
+            _ => entry.GetCategory()
+        };
+        if (data == null) return;
+        await _clipboard.CopyStandard(data);
     }
 
     public async Task CopyEntryPassword(Entry entry)
@@ -801,8 +803,6 @@ public class Vault
 
     public void ChangeMasterPassword(byte[] newMasterPassword)
     {
-        byte[] oldMasterPasswordHash = _hashedKey;
-        byte[] oldMasterPasswordSalt = _hashedKeySalt;
         byte[] newMasterPasswordHash = HashEngine.SCryptHash(newMasterPassword, out byte[] newMasterPasswordSalt);
 
         string passwordsQuery = @"SELECT Id, password FROM vault";

@@ -112,7 +112,7 @@ public class VaultController
         if (!_isActive) return;
         Vault.Entry vaultEntry = _v.GetEntryById(id);
         if (vaultEntry == null) return;
-        await _v.CopyEntryLabel(vaultEntry);
+        await _v.CopyEntryPlainData(vaultEntry, 1);
     }
     
     public async Task CopyLogin(long id)
@@ -120,7 +120,7 @@ public class VaultController
         if (!_isActive) return;
         Vault.Entry vaultEntry = _v.GetEntryById(id);
         if (vaultEntry == null) return;
-        await _v.CopyEntryLogin(vaultEntry);
+        await _v.CopyEntryPlainData(vaultEntry, 2);
     }
     
     public async Task CopyCategory(long id)
@@ -128,7 +128,7 @@ public class VaultController
         if (!_isActive) return;
         Vault.Entry vaultEntry = _v.GetEntryById(id);
         if (vaultEntry == null) return;
-        await _v.CopyEntryCategory(vaultEntry);
+        await _v.CopyEntryPlainData(vaultEntry, 3);
     }
     
     public async Task CopyPassword(long id)
@@ -194,7 +194,7 @@ public class VaultController
         };
     }
 
-    private bool CreateVault(string path, string name, string keyFile, string password, string algo, bool demo)
+    private bool CreateVault(string path, string name, string keyFile, string password, string algo, bool demo, bool isLockable, int attempts, int duration)
     {
         if (string.IsNullOrEmpty(name) )
         {
@@ -227,7 +227,7 @@ public class VaultController
         }
 
         //todo: add locking parameters
-        SetVault(Vault.Create(path + "\\" + name, activeMaster, cipher: algo, demo: demo));
+        SetVault(Vault.Create(path + "\\" + name, activeMaster, cipher: algo, demo: demo, isLocked: isLockable, lockLimit: attempts, lockTimeMinutes: duration));
         _isActive = true;
         return true;
     }
