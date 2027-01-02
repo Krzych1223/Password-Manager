@@ -9,7 +9,7 @@ Encrypted, offline, open source password database manager
 - Easy ability to add, edit and delete entries
 - Confirmation before saving - All changes are in-memory until you click Save
 - Secure copying of password and other data that clears clipboard after 15 and 30 seconds respectively
-- File locks itself after enough failed unlocking attempts
+- File locks itself after enough failed unlocking attempts, user has ability to freely select lock time and number of attempts
 - SHA256 Checksums for integrity protection
 
 ## Libraries
@@ -32,27 +32,12 @@ Encrypted, offline, open source password database manager
 ## Future/Unfinished features
 - Compression of unnecessary zeroes in db1 serialization
 - db2 changelog - saving every change to the Vault
-- ability to freely select lock time, now it's set to 5 attempts after which it locks for 12 hours
 ## GUI screenshots
 ### Main Application window
-![Main application window](images/main-window.png)
+![Main application window](images/main_window.png)
 ---
-### Vault Cration Dialog
+### Vault Creation Dialog
 ![Vault Creation window](images/vault_creator.png)
 ---
 ### Error showing a message that file is locked after too many attempts
 ![Too Many Attempts dialog](images/locked.png)
-
-## Podział pracy:
-### Ja:
-- Cały rdzeń programu, szyfrowanie, operacje na plikach itp.
-- Walidacja i przesyłanie danych z GUI do rdzenia
-- update, delete, export w GUI
-### AI:
-- Argon2
-- SCrypt
-- Export PDF
-- Kopiowanie hasła z wyłączeniem zapisu do historii
-### Kacper:
-- Wygląd i działanie GUI
-- Podstawy do łączenia i walidacji danych
